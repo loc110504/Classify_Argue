@@ -1,0 +1,2 @@
+-r deep_arguing_mnist_specs/deep_arguing_mnist_specs/requirements.txt
+pytest

@@ -1,0 +1,97 @@
+project:
+  name: deep_arguing_mnist
+  output_dir: outputs
+  seed: 0
+  device: cuda
+
+data:
+  dataset: MNIST
+  root: ./data
+  image_size: 28
+  channels: 1
+  num_classes: 10
+  normalize: true
+  mean: [0.1307]
+  std: [0.3081]
+  train_val_split:
+    train_ratio: 0.8
+    val_ratio: 0.2
+    stratified: true
+
+casebase:
+  method: kmeans
+  clusters_per_class: 5
+  total_casebase_size: 50
+  rebuild_each_epoch: false
+  build_with:
+    # Options:
+    # - random_encoder: build casebase with randomly initialized encoder features
+    # - pretrained_encoder: pretrain baseline encoder, then build casebase
+    mode: pretrained_encoder
+    pretrain_epochs: 2
+    batch_size: 512
+
+model:
+  feature_dim: 64
+  num_classes: 10
+  cnn_encoder:
+    in_channels: 1
+    conv_channels: [16, 32, 64]
+    kernel_size: 3
+    padding: 1
+    activation: relu
+    maxpool_after_layers: [0, 1]
+    global_average_pool: true
+    output_dim: 64
+  base_score_net:
+    input_dim: 64
+    hidden_dims: [64, 64, 64]
+    output_dim: 1
+    final_activation: sigmoid
+  edge_weight_net:
+    input_dim: 64
+    hidden_dims: [64, 64, 64]
+    output_dim: 128
+    final_activation: none
+
+argumentation:
+  alpha: 100.0
+  reasoning_steps: 60
+  logsumexp_temperature: 0.025
+  clamp_alpha_diff: true
+  alpha_diff_clip: 30.0
+  clamp_smooth_min: true
+  target_arguments:
+    mode: embedding_mean
+    count: 10
+
+loss:
+  lambda_delta: 1.0
+  lambda_dag: 0.0001
+  lambda_sparse_cb: 0.0
+  lambda_sparse_new: 0.0
+
+training:
+  epochs: 10
+  batch_size: 256
+  optimizer: AdamW
+  lr: 0.003
+  weight_decay: 0.001
+  grad_clip_max_norm: 3.0
+  num_workers: 4
+  pin_memory: true
+  save_best_by: val_macro_f1
+  log_interval: 50
+
+evaluation:
+  metric_primary: macro_f1
+  metrics: [accuracy, macro_f1, per_class_f1, confusion_matrix]
+  batch_size: 256
+
+baseline:
+  enabled: true
+  epochs: 10
+  lr: 0.003
+  weight_decay: 0.001
+  batch_size: 256
+  grad_clip_max_norm: 3.0
